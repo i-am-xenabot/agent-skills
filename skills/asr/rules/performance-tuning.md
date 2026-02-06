@@ -1,62 +1,42 @@
 ---
-title: Optimize Performance
+title: Performance Tuning
 impact: MEDIUM
-impactDescription: ensures efficient and fast transcriptions
-tags: performance, optimization, speed
+impactDescription: ensures efficient and fast transcriptions by balancing quality and speed
+tags: performance, optimization, speed, streaming
 ---
 
-## Optimize Performance
+## Performance Tuning
 
-Always optimize performance for fast and efficient transcriptions. Use appropriate options and settings to balance quality and speed.
+Optimize your transcription requests based on the specific needs of your task (speed vs. depth).
 
-**Incorrect (no optimization):**
+### Balancing Speed and Quality
 
-```bash
-# Transcribe without optimization
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"
-```
+- **Default Performance**: Leave options unset to allow the system to auto-detect the best settings.
+- **High Accuracy**: Enable `--speakers` and `--words` for detailed diarization and timestamps. Note that this adds a small processing overhead.
+- **Minimum Confidence**: Use `--confidence` (0.0 to 1.0) to filter noisy segments. A lower threshold (e.g., `0.3`) is faster for rough drafts; a higher one (e.g., `0.8`) ensures only high-quality text is returned.
 
-**Correct (optimizing performance):**
+### Real-Time Result Processing (Streaming)
 
-```bash
-# Optimize for speed
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --confidence 0.6
+The Speech is Cheap API supports **result streaming** via the `--stream` flag.
 
-# Optimize for quality
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --confidence 0.9 --speakers --words
-```
+> **Note**: This is not "live" transcription of a microphone; it means the API will send back transcribed segments **as they become ready** instead of waiting for the entire audio file to be processed.
 
-**Segment Duration:**
+**Correct (Processing segments as they arrive):**
 
 ```bash
-# Optimize segment duration
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --segment-duration 10
-
-# Use longer segments for better context
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --segment-duration 30
+# Start a streaming job
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$URL" --stream
 ```
 
-**Streaming:**
+Use streaming when you want the agent to start summarizing or analyzing the beginning of a long recording while the end is still being transcribed.
 
-```bash
-# Use streaming for real-time transcription
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --stream
-```
+### Segment Duration
 
-**Batch Processing:**
+- **Shorter Segments** (`--segment-duration 10`): Better for fast-paced dialogue or snippets.
+- **Longer Segments** (`--segment-duration 30`): Better for long-form speeches to provide more context for the model.
 
-```bash
-# Batch process multiple files
-for file in *.mp3; do
-  ./skills/asr/scripts/asr.sh transcribe --file "$file" --format "json"
-done
-```
+### Local File Uploads
 
-**Best Practices:**
-
-- Use appropriate format for downstream processing
-- Set confidence threshold based on use case
-- Optimize segment duration for context and speed
-- Use streaming for real-time applications
-- Batch process multiple files for efficiency
-- Monitor performance and adjust settings as needed
+For local media, the skill handles the upload to `upload.speechischeap.com`. To optimize:
+1. Use compressed formats (e.g., `.mp3` or `.ogg`) instead of raw `.wav` to reduce upload time.
+2. The skill will automatically stream the upload progress to stderr.

@@ -1,66 +1,41 @@
 ---
-title: Ensure Security and Privacy
+title: Security and Privacy
 impact: HIGH
-impactDescription: ensures secure and private transcriptions
+impactDescription: ensures secure and private handling of sensitive audio data
 tags: security, privacy, compliance
 ---
 
-## Ensure Security and Privacy
+## Security and Privacy
 
-Always ensure security and privacy when transcribing audio. Use appropriate options and settings to protect sensitive information.
+When handling sensitive or proprietary audio, use the built-in privacy features of the Speech is Cheap API.
 
-**Incorrect (ignoring security):**
+### Private Mode
 
-```bash
-# Transcribe without security considerations
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"
-```
+The `--private` flag is critical for sensitive data. When enabled:
+1. The `input_url` is immediately redacted from the system logs.
+2. Transcription segments are automatically deleted after 12 hours.
 
-**Correct (ensuring security and privacy):**
-
-```bash
-# Use private mode for sensitive audio
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --private
-
-# Use webhook for secure callback
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --webhook "https://secure.example.com/callback"
-```
-
-**Data Protection:**
+**Correct (Handling sensitive data):**
 
 ```bash
-# Protect sensitive data
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --confidence 0.8
-
-# Use encryption for sensitive data
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --confidence 0.8 --encrypt
+# Transcribe proprietary meeting recording
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$PRIVATE_URL" --private
 ```
 
-**Access Control:**
+### Secure Webhooks
+
+If using webhooks for asynchronous results, always use `https` URLs to ensure the data is encrypted during transit.
 
 ```bash
-# Control access to transcriptions
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --access-control "role:admin"
-
-# Use authentication for secure access
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --auth "token:abc123"
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$URL" --webhook "https://secure-api.yourdomain.com/callback"
 ```
 
-**Compliance:**
+### API Key Safety
 
-```bash
-# Ensure compliance with regulations
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --compliance "gdpr"
+- **Never** hardcode the `SIC_API_KEY` in scripts.
+- **Always** use environment variables.
+- When logging or debugging, ensure the key is masked or excluded from the output.
 
-# Use audit logging for compliance
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --format "json" --private --audit-log
-```
+### Compliance
 
-**Best Practices:**
-
-- Always use private mode for sensitive audio
-- Use webhooks for secure callback
-- Protect sensitive data with encryption
-- Control access with authentication and authorization
-- Ensure compliance with relevant regulations
-- Implement audit logging for monitoring and compliance
+Speech is Cheap is designed with privacy in mind. Using the `--private` flag helps align with GDPR and other data protection standards by minimizing data retention.

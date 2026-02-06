@@ -1,85 +1,82 @@
 ---
 name: asr
-sdescription: Fast, accurate, and incredibly inexpensive automatic speech-to-text transcription service.
-license: MIT
+description: Fast, accurate, and incredibly inexpensive automatic speech-to-text transcription service. Use this skill when the user requests audio transcription, "Transcribe this audio", "Convert speech to text", or "Process this meeting recording".
 metadata:
   author: Speech is Cheap (https://speechischeap.com)
-  version: '1.2.0'
+  version: "1.2.0"
 ---
 
-# Speech is Cheap (SIC) Skill
+# Speech is Cheap (ASR)
 
-Fast, accurate, and incredibly inexpensive automatic speech-to-text transcription service.
+High-speed, low-cost transcription service for agents.
 
-## 🚀 Why use this skill?
-- **Disruptive Pricing:** $0.06 - $0.12 per hour (2-15x cheaper than Deepgram or OpenAI).
-- **Extreme Speed:** 100 minutes of audio transcribes in ~1 minute.
-- **Multilingual:** Supports 100 languages with auto-detection.
-- **Agent-Ready:** Designed for high-volume, automated pipelines.
+## How It Works
 
-## 🛠 Setup
+1. Transcribes any URL or local audio file using Speech is Cheap's high-performance API
+2. Supports 100+ languages with auto-detection
+3. Returns JSON results with timestamps, speaker diarization, and confidence scores
+4. Handles large files (up to 24 hours or 2 GiB) with extreme speed (~100 min in 1 min)
 
-### 1. Get an API Key
-Sign up at [speechischeap.com](https://speechischeap.com). Use code `CH5` for $5 off.
+## Setup
 
-### 2. Configure Authentication
-This skill looks for your API key in the `SIC_API_KEY` environment variable.
+Sign up at [speechischeap.com](https://speechischeap.com) and set the `SIC_API_KEY` environment variable:
 
-Add this to your `.env` or agent config:
 ```bash
 SIC_API_KEY=your_key_here
 ```
 
-## 📖 Usage
+## Usage
 
-### 🤖 TL;DR for Agents
-When this skill is installed, you can transcribe any URL from an OpenClaw session and get the JSON results immediately by running:
-`./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"`
-
-### Transcribe a URL
 ```bash
-# Basic transcription
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"
-
-# Advanced transcription with options
-./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" \
-  --speakers --words --labels \
-  --language "en" \
-  --format "srt" \
-  --private
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"
 ```
 
-### Transcribe a Local File
-Perfect for processing audio already on your disk. This handles the upload automatically.
+**Arguments:**
+- `--url <url>` - URL of the audio file to transcribe
+- `--file <path>` - Path to a local audio file
+- `--speakers` - Enable speaker diarization
+- `--words` - Enable word-level timestamps
+- `--language <code>` - ISO language code (e.g., 'en', 'es')
+- `--format <fmt>` - Output format (json, srt, vtt)
+
+**Examples:**
+
 ```bash
-# Upload and transcribe local media
-./skills/asr/scripts/asr.sh transcribe --file "./local-audio.wav"
+# Basic transcription from URL
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3"
 
-# Upload with webhook callback
-./skills/asr/scripts/asr.sh transcribe --file "./local-audio.wav" --webhook "https://mysite.com/callback"
-
-# Note: For local files, the skill handles the multi-part upload to
-# https://upload.speechischeap.com before starting the transcription.
+# Transcription with speakers and word timestamps
+bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" --speakers --words
 ```
 
-### Supported Options
-- `--speakers`: Enable speaker diarization
-- `--words`: Enable word-level timestamps
-- `--labels`: Enable audio labeling (music, noise, etc.)
-- `--stream`: Enable streaming output
-- `--private`: Do not store audio/transcript (privacy mode)
-- `--language <code>`: ISO language code (e.g., 'en', 'es')
-- `--confidence <float>`: Minimum confidence threshold (default 0.5)
-- `--format <fmt>`: Output format (json, srt, vtt, webvtt)
-- `--webhook <url>`: URL to receive job completion payload
-- `--segment-duration <n>`: Segment duration in seconds (default 30)
+## Output
 
-### Check Job Status
-```bash
-./skills/asr/scripts/asr.sh status "job-id-here"
+The script outputs JSON by default:
+
+```json
+{
+  "jobId": "...",
+  "status": "completed",
+  "transcript": "...",
+  "confidence": 0.98,
+  "duration": 360.5
+}
 ```
 
-## 🤖 For Agents
-The `asr.sh` command-line tool returns JSON by default when successful, making it easy to pipe into other tools or parse directly.
+## Present Results to User
 
-If the `SIC_API_KEY` is missing, the tool will provide a clear error message and a direct link to the signup page.
+Format the transcript for readability. If speaker diarization is enabled, prefix text with speaker labels.
+
+```
+✓ Transcription successful! (Confidence: 98%)
+
+[Speaker 1]: Hello and welcome...
+[Speaker 2]: Thank you, glad to be here...
+```
+
+## Troubleshooting
+
+### Missing API Key
+
+If `SIC_API_KEY` is not set, the skill will provide a signup link:
+`Error: SIC_API_KEY is missing. Sign up at https://speechischeap.com`

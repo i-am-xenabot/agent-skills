@@ -1,77 +1,89 @@
 ---
-title: Handle Errors Gracefully
+title: Handle Errors and Retries
 impact: MEDIUM
-impactDescription: ensures robust error handling and recovery
-tags: error-handling, recovery, robustness
+impactDescription: ensures robust error handling and recovery from common API failures
+tags: error-handling, recovery, robustness, api
 ---
 
-## Handle Errors Gracefully
+## Handle Errors and Retries
 
-Always handle errors gracefully and provide clear feedback. Implement retry logic and fallback mechanisms.
+Always handle errors gracefully and implement retry logic for transient failures. The Speech is Cheap API uses standard HTTP status codes and machine-readable error messages.
+
+### Common API Errors
+
+| Status | Message | Description |
+|--------|---------|-------------|
+| 400 | Bad Request | Missing or invalid parameters (e.g., `input_url` too short/long) |
+| 401 | Unauthorized | Missing or invalid `SIC_API_KEY` |
+| 500 | Internal Error | Server-side error; safe to retry with exponential backoff |
+
+### Detecting Errors without jq
+
+To maintain minimal dependencies, use `grep` or `python3` to check for error conditions in the JSON output.
 
 **Incorrect (ignoring errors):**
 
 ```bash
-# Transcribe without error handling
-result=$(./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3")
-
-# Use results without checking for errors
-echo "$result"
+# Transcribe without checking for success
+result=$(bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$URL")
+echo "$result" # Might be an error message!
 ```
 
-**Correct (handling errors):**
+**Correct (checking for errors using grep):**
 
 ```bash
-# Transcribe with error handling
-result=$(./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" 2>&1)
+result=$(bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$URL" 2>&1)
 
-# Check for errors
 if echo "$result" | grep -q "Error:"; then
-  echo "Error occurred: $result"
-  # Handle error
-else
-  echo "Transcription successful: $result"
+  echo "Skill reported an error: $result"
+  exit 1
+fi
+
+if echo "$result" | grep -q "\"status\": \"FAILED\""; then
+  error_msg=$(echo "$result" | sed -n 's/.*"error": "\([^"]*\)".*/\1/p')
+  echo "Job failed: $error_msg"
+  exit 1
 fi
 ```
 
-**Retry Logic:**
+### Implementing Retry Logic
+
+For 500-level errors or network timeouts, implement exponential backoff.
 
 ```bash
-# Retry on network errors
 max_retries=3
-retry_delay=1
+attempt=1
+delay=2
 
-for attempt in $(seq 1 $max_retries); do
-  result=$(./skills/asr/scripts/asr.sh transcribe --url "https://example.com/audio.mp3" 2>&1)
+while [ $attempt -le $max_retries ]; do
+  result=$(bash /mnt/skills/user/asr/scripts/asr.sh transcribe --url "$URL" 2>&1)
   
-  if echo "$result" | grep -q "Error: Network"; then
-    echo "Network error, retrying ($attempt/$max_retries)"
-    sleep $retry_delay
-    retry_delay=$((retry_delay * 2))
-  else
+  # If success (contains COMPLETED or PENDING status)
+  if echo "$result" | grep -E -q "\"status\": \"(COMPLETED|PENDING)\""; then
     echo "$result"
-    break
+    exit 0
   fi
+  
+  echo "Attempt $attempt failed. Retrying in ${delay}s..." >&2
+  sleep $delay
+  attempt=$((attempt + 1))
+  delay=$((delay * 2))
 done
+
+echo "Failed after $max_retries attempts." >&2
+exit 1
 ```
 
-**Fallback Mechanisms:**
+### Webhook Failures
 
-```bash
-# Fallback to local transcription if API fails
-if echo "$result" | grep -q "Error: API"; then
-  echo "API failed, falling back to local transcription"
-  # Use local transcription tool
-  ./local-transcription-tool.sh "audio.mp3"
-else
-  echo "$result"
-fi
+If you use a `webhook_url`, the API will send a POST request with a `FAILED` status if processing fails:
+
+```json
+{
+  "id": "job-id",
+  "status": "FAILED",
+  "output": {
+    "error": "Reason for failure"
+  }
+}
 ```
-
-**Best Practices:**
-
-- Always check for errors and handle them gracefully
-- Implement retry logic with exponential backoff
-- Provide fallback mechanisms for critical operations
-- Log errors for debugging and monitoring
-- Provide clear feedback to users about error conditions

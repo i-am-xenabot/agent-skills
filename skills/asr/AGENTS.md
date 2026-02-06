@@ -38,7 +38,7 @@ Fast, accurate, and incredibly inexpensive automatic speech-to-text transcriptio
 
 ### 2.1 Get an API Key
 
-Sign up at [speechischeap.com](https://speechischeap.com). Use code `CH5` for $5 off.
+Sign up at [speechischeap.com](https://speechischeap.com). Use code `VAS5` for $5 off.
 
 ### 2.2 Configure Authentication
 
