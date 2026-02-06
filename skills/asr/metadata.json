@@ -1,0 +1,10 @@
+{
+  "version": "1.2.0",
+  "organization": "Speech is Cheap",
+  "date": "February 2026",
+  "abstract": "Fast, accurate, and incredibly inexpensive automatic speech-to-text transcription service skill. Provides rules and guidelines for integrating high-volume, automated transcription pipelines with support for 100+ languages, speaker diarization, and privacy-first workflows. Optimized for AI agents and LLMs to handle complex media processing tasks efficiently and securely.",
+  "references": [
+    "https://speechischeap.com",
+    "https://docs.speechischeap.com"
+  ]
+}
